@@ -2,88 +2,118 @@
 
 namespace App\Filament\Resources\Posts\Schemas;
 
-
 use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Wizard;
-use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\DateTimePicker;
 use Illuminate\Support\Str;
 
 class PostForm
 {
     public static function configure(Schema $schema): Schema
     {
-        return $schema->components([
-            
-            // Panggil Wizard dengan path absolut
-            Wizard::make([
-                
-                // STEP 1: INFORMASI UTAMA
-                Step::make('Informasi Utama')
-                    ->description('Isi judul dan konten postingan')
+        return $schema
+            ->columns(3)
+            ->components([
+
+                // ── KIRI: Post Details (span 2/3) ─────────────────────────
+                Section::make('Post Details')
+                    ->description('Fill in the details of the post')
                     ->icon('heroicon-o-document-text')
                     ->schema([
-                        Section::make('Konten Utama')
-                            ->schema([
-                                \Filament\Forms\Components\TextInput::make('title')
-                                    ->label('Judul')
-                                    ->required()
-                                    ->minLength(5)
-                                    ->live(onBlur: true)
-                                    ->afterStateUpdated(fn (Set $set, ?string $state) => 
-                                        $set('slug', Str::slug($state))
-                                    ),
 
-                                \Filament\Forms\Components\Select::make('category_id')
-                                    ->label('Kategori')
-                                    ->relationship('category', 'category_name')
-                                    ->required()
-                                    ->preload(),
+                        TextInput::make('title')
+                            ->label('Title')
+                            ->required()
+                            ->minLength(5)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(
+                                fn (Set $set, ?string $state) => $set('slug', Str::slug($state))
+                            ),
 
-                                \Filament\Forms\Components\ColorPicker::make('color')
-                                    ->label('Warna')
-                                    ->required(),
+                        TextInput::make('slug')
+                            ->label('Slug')
+                            ->required()
+                            ->unique(table: 'posts', ignoreRecord: true),
 
-                                \Filament\Forms\Components\RichEditor::make('content')
-                                    ->label('Isi Konten')
-                                    ->required()
-                                    ->columnSpanFull(),
-                            ])->columns(2)
-                    ]),
+                        Select::make('category_id')
+                            ->label('Category')
+                            ->relationship('category', 'category_name')
+                            ->searchable()
+                            ->preload()
+                            ->required(),
 
-                // STEP 2: PUBLIKASI & MEDIA
-                Step::make('Publikasi & Media')
-                    ->description('Atur slug, gambar, dan status publish')
-                    ->icon('heroicon-o-rocket-launch')
+                        ColorPicker::make('color')
+                            ->label('Color'),
+
+                        RichEditor::make('content')
+                            ->label('Content')
+                            ->required()
+                            ->columnSpanFull(),
+
+                    ])
+                    ->columns(2)
+                    ->columnSpan(2),
+
+                // ── KANAN: Image + Meta (span 1/3) ────────────────────────
+                Grid::make(1)
                     ->schema([
-                        Section::make('Meta & Media')
-                            ->schema([
-                                \Filament\Forms\Components\TextInput::make('slug')
-                                    ->label('Slug')
-                                    ->required()
-                                    ->unique(table: 'posts', ignoreRecord: true),
 
-                                \Filament\Forms\Components\FileUpload::make('image')
-                                    ->label('Foto Utama')
+                        Section::make('Image Upload')
+                            ->schema([
+                                FileUpload::make('image')
+                                    ->label('Image')
                                     ->image()
                                     ->disk('public')
                                     ->directory('posts')
                                     ->required(),
+                            ]),
 
-                                \Filament\Forms\Components\DateTimePicker::make('published_at')
-                                    ->label('Jadwal Tayang')
+                        Section::make('Meta Information')
+                            ->schema([
+                                Toggle::make('is_published')
+                                    ->label('Published')
+                                    ->onColor('success')
+                                    ->default(false),
+
+                                DateTimePicker::make('published_at')
+                                    ->label('Published at')
                                     ->native(false),
 
-                                \Filament\Forms\Components\Toggle::make('is_published')
-                                    ->label('Publish Sekarang')
-                                    ->onColor('success'),
-                            ])->columns(2)
-                    ]),
+                                // Tags multiple select
+                                Select::make('tags')
+                                    ->label('Tags')
+                                    ->relationship('tags', 'name')
+                                    ->multiple()
+                                    ->searchable()
+                                    ->preload()
+                                    ->placeholder('Pilih tag...')
+                                    ->createOptionForm([
+                                        TextInput::make('name')
+                                            ->label('Nama Tag')
+                                            ->required()
+                                            ->live(onBlur: true)
+                                            ->afterStateUpdated(function ($state, callable $set) {
+                                                $set('slug', \Illuminate\Support\Str::slug($state));
+                                            }),
+                                        TextInput::make('slug')
+                                            ->label('Slug')
+                                            ->required(),
+                                        \Filament\Forms\Components\ColorPicker::make('color')
+                                            ->label('Warna'),
+                                    ]),
+                            ]),
 
-            ])
-            ->columnSpanFull() 
-            ->skippable(),
-        ]);
+                    ])
+                    ->columnSpan(1),
+
+            ]);
     }
 }

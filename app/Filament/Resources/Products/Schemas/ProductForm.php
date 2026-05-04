@@ -41,6 +41,39 @@ class ProductForm
                                     ->required()
                                     ->unique(ignoreRecord: true),
 
+                                // JS14: Relasi Category – dropdown searchable
+                                \Filament\Forms\Components\Select::make('category_id')
+                                    ->label('Kategori')
+                                    ->relationship('category', 'category_name')
+                                    ->searchable()
+                                    ->preload()
+                                    ->placeholder('Pilih Kategori')
+                                    ->columnSpanFull(),
+
+                                // JS15: Relasi Tags – multiple select searchable
+                                \Filament\Forms\Components\Select::make('tags')
+                                    ->label('Tags')
+                                    ->relationship('tags', 'name')
+                                    ->multiple()
+                                    ->searchable()
+                                    ->preload()
+                                    ->placeholder('Pilih atau buat tag...')
+                                    ->createOptionForm([
+                                        \Filament\Forms\Components\TextInput::make('name')
+                                            ->label('Nama Tag')
+                                            ->required()
+                                            ->live(onBlur: true)
+                                            ->afterStateUpdated(function ($state, callable $set) {
+                                                $set('slug', \Illuminate\Support\Str::slug($state));
+                                            }),
+                                        \Filament\Forms\Components\TextInput::make('slug')
+                                            ->label('Slug')
+                                            ->required(),
+                                        \Filament\Forms\Components\ColorPicker::make('color')
+                                            ->label('Warna'),
+                                    ])
+                                    ->columnSpanFull(),
+
                                 \Filament\Forms\Components\Textarea::make('description')
                                     ->label('Deskripsi Produk')
                                     ->rows(4)

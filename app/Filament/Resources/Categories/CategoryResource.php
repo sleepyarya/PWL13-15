@@ -7,6 +7,8 @@ use App\Filament\Resources\Categories\Pages\EditCategory;
 use App\Filament\Resources\Categories\Pages\ListCategories;
 use App\Filament\Resources\Categories\Schemas\CategoryForm;
 use App\Filament\Resources\Categories\Tables\CategoriesTable;
+
+use App\Filament\Resources\Categories\RelationManagers\PostsRelationManager;
 use App\Models\Category;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -18,7 +20,7 @@ class CategoryResource extends Resource
 {
     protected static ?string $model = Category::class;
 
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-tag'; // Ganti icon biar lebih cocok buat kategori
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-folder';
 
     // Ganti 'name' jadi 'category_name' karena itu nama kolom di DB kamu
     protected static ?string $recordTitleAttribute = 'category_name';
@@ -36,7 +38,7 @@ class CategoryResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            PostsRelationManager::class,
         ];
     }
 

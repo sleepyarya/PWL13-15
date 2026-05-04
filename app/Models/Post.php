@@ -19,9 +19,15 @@ class Post extends Model
         return $this->belongsTo(Category::class);
     }
 
-    // Relasi ke banyak kategori (many-to-many, jika dipakai)
+    // Relasi ke banyak kategori (many-to-many via post_category)
     public function categories()
     {
-        return $this->belongsToMany(Category::class);
+        return $this->belongsToMany(Category::class, 'post_category');
+    }
+
+    /** Relasi many-to-many ke Tag via post_tag pivot. */
+    public function tags(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class);
     }
 }
